@@ -1,11 +1,8 @@
 import os
 import time
 
-from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
-
-load_dotenv()
 
 MODEL = "gemini-3.5-flash-lite"
 
@@ -28,10 +25,8 @@ Rules:
 - Write grammatically correct, natural English. Don't mention yourself or why you're writing.
 - Don't invent facts. No greeting, no pitch, no emojis, no quotes."""
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
-
-def write_icebreaker(lead):
+def write_icebreaker(client, lead):
     prompt = PROMPT.format(
         title=lead.get("title") or "",
         category=lead.get("categoryName") or "",
@@ -51,5 +46,10 @@ def write_icebreaker(lead):
 
 
 def add_icebreakers(leads):
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     for lead in leads:
-        lead["icebreaker"] = write_icebreaker(lead)
+        try:
+            lead["icebreaker"] = write_icebreaker(client, lead)
+        except errors.APIError as error:
+            print(f"  Skipped icebreaker for {lead.get('title')}: {error}")
+            lead["icebreaker"] = ""
