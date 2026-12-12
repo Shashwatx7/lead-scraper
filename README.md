@@ -1,7 +1,7 @@
 # Lead Scraper & AI Enricher
 
 Turn a Google Maps search into a ready-to-use cold outreach list in one command.
-**▶ [Watch the 1-minute demo](https://youtu.be/your-video-id)**
+**▶ [Watch the 1-minute demo](https://www.youtube.com/watch?v=vgTvuZC6kmE)**
 
 ```
 python scraper.py "roofing contractors" "Austin, Texas" --limit 20
