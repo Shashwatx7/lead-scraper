@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import gspread
@@ -9,15 +10,37 @@ HEADERS = ["Name", "Phone", "Website", "Rating", "Address"]
 FIELDS = ["title", "phone", "website", "totalScore", "address"]
 
 
-def search_places(query, location, limit=10):
+def parse_args():
+    parser = argparse.ArgumentParser(description="Scrape Google Maps leads into a Google Sheet.")
+    parser.add_argument("queries", help='Comma-separated search terms, e.g. "dentists,orthodontists"')
+    parser.add_argument("location", help='e.g. "Austin, Texas"')
+    parser.add_argument("--limit", type=int, default=10, help="Max places per search term (default: 10)")
+    return parser.parse_args()
+
+
+def search_places(queries, location, limit):
     run_input = {
-        "searchStringsArray": [query],
+        "searchStringsArray": queries,
         "locationQuery": location,
         "maxCrawledPlacesPerSearch": limit,
         "language": "en",
     }
     run = client.actor("compass/crawler-google-places").call(run_input=run_input)
     return list(client.dataset(run.default_dataset_id).iterate_items())
+
+
+def clean(places):
+    seen = set()
+    unique = []
+    for place in places:
+        if place.get("permanentlyClosed"):
+            continue
+        key = place.get("placeId") or (place.get("title"), place.get("address"))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(place)
+    return unique
 
 
 def to_rows(places):
@@ -35,9 +58,14 @@ def write_to_sheet(rows, sheet_id):
 
 
 def main():
-    places = search_places("dentists", "Austin, Texas")
-    write_to_sheet(to_rows(places), os.environ["SHEET_ID"])
-    print(f"Wrote {len(places)} places to the sheet.")
+    args = parse_args()
+    queries = [q.strip() for q in args.queries.split(",") if q.strip()]
+
+    places = search_places(queries, args.location, args.limit)
+    leads = clean(places)
+    write_to_sheet(to_rows(leads), os.environ["SHEET_ID"])
+
+    print(f"Found {len(places)} places, wrote {len(leads)} unique open leads to the sheet.")
 
 
 if __name__ == "__main__":
