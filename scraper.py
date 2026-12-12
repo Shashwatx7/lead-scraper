@@ -3,11 +3,12 @@ import os
 
 import gspread
 from apify_client import ApifyClient
+from emails import add_emails
 
 client = ApifyClient(os.environ["APIFY_TOKEN"])
 
-HEADERS = ["Name", "Phone", "Website", "Rating", "Address"]
-FIELDS = ["title", "phone", "website", "totalScore", "address"]
+HEADERS = ["Name", "Email", "Phone", "Website", "Rating", "Address"]
+FIELDS = ["title", "emails", "phone", "website", "totalScore", "address"]
 
 
 def parse_args():
@@ -52,7 +53,7 @@ def write_to_sheet(rows, sheet_id):
     worksheet = gc.open_by_key(sheet_id).sheet1
     worksheet.clear()
     worksheet.update(values=[HEADERS] + rows, range_name="A1")
-    worksheet.format("A1:E1", {"textFormat": {"bold": True}})
+    worksheet.format("A1:F1", {"textFormat": {"bold": True}})
     worksheet.freeze(rows=1)
     worksheet.columns_auto_resize(0, len(HEADERS))
 
@@ -63,9 +64,11 @@ def main():
 
     places = search_places(queries, args.location, args.limit)
     leads = clean(places)
+    add_emails(leads)
     write_to_sheet(to_rows(leads), os.environ["SHEET_ID"])
 
-    print(f"Found {len(places)} places, wrote {len(leads)} unique open leads to the sheet.")
+    found = sum(1 for lead in leads if lead["emails"])
+    print(f"Found {len(places)} places, wrote {len(leads)} unique open leads, {found} with emails.")
 
 
 if __name__ == "__main__":
