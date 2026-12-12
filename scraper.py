@@ -3,12 +3,18 @@ import os
 
 import gspread
 from apify_client import ApifyClient
-from emails import add_emails
+from dotenv import load_dotenv
+from gspread.utils import rowcol_to_a1
+
+from emails import add_website_info
+from icebreakers import add_icebreakers
+
+load_dotenv()
 
 client = ApifyClient(os.environ["APIFY_TOKEN"])
 
-HEADERS = ["Name", "Email", "Phone", "Website", "Rating", "Address"]
-FIELDS = ["title", "emails", "phone", "website", "totalScore", "address"]
+HEADERS = ["Name", "Email", "Icebreaker", "Phone", "Website", "Rating", "Address"]
+FIELDS = ["title", "emails", "icebreaker", "phone", "website", "totalScore", "address"]
 
 
 def parse_args():
@@ -40,6 +46,8 @@ def clean(places):
         if key in seen:
             continue
         seen.add(key)
+        if place.get("website"):
+            place["website"] = place["website"].split("?")[0]
         unique.append(place)
     return unique
 
@@ -53,7 +61,7 @@ def write_to_sheet(rows, sheet_id):
     worksheet = gc.open_by_key(sheet_id).sheet1
     worksheet.clear()
     worksheet.update(values=[HEADERS] + rows, range_name="A1")
-    worksheet.format("A1:F1", {"textFormat": {"bold": True}})
+    worksheet.format(f"A1:{rowcol_to_a1(1, len(HEADERS))}", {"textFormat": {"bold": True}})
     worksheet.freeze(rows=1)
     worksheet.columns_auto_resize(0, len(HEADERS))
 
@@ -64,7 +72,8 @@ def main():
 
     places = search_places(queries, args.location, args.limit)
     leads = clean(places)
-    add_emails(leads)
+    add_website_info(leads)
+    add_icebreakers(leads)
     write_to_sheet(to_rows(leads), os.environ["SHEET_ID"])
 
     found = sum(1 for lead in leads if lead["emails"])
