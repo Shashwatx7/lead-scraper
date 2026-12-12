@@ -14,7 +14,7 @@ python scraper.py "roofing contractors" "Austin, Texas" --limit 20
 | Name | Email | Icebreaker |
 |---|---|---|
 | Sprauer Roofing | bill***@gmail.com | Handling both insurance claims and full replacements from start to finish makes Sprauer Roofing stand out around Austin. |
-| Kidd Roofing | info@kidd*****.com | (paste a real line from your sheet) |
+| Kidd Roofing | info@kidd*****.com |  Serving both residential and commercial roofs across Austin since 1982 gives Kidd Roofing a rare level of staying power in Central Texas. |
 
 ## Features
 
